@@ -42,14 +42,13 @@
 ///
 #define V_CORSAIR            0x1b1c
 
+#define P_K40                0x1b0e
+#define IS_K40(kb)           ((kb)->vendor == V_CORSAIR && (kb)->product == P_K40)
+
 #define P_K55                0x1b3d
 #define P_K55_PRO            0x1ba4
 #define P_K55_PRO_XT         0x1ba1
 #define IS_K55(kb)           ((kb)->vendor == V_CORSAIR && ((kb)->product == P_K55 || (kb)->product == P_K55_PRO || (kb)->product == P_K55_PRO_XT))
-
-
-#define P_K40                0x1b0e
-#define IS_K40(kb)           ((kb)->vendor == V_CORSAIR && (kb)->product == P_K40)
 
 #define P_K57_D              0x1b62
 #define P_K57_U              0x1b6e
@@ -297,7 +296,7 @@ const char* product_str(ushort product);
 #define BRAGI_HAS_MEDIA_MACRO(kb)       (IS_K60PRORGB(kb) || IS_K70CORERGB(kb))
 
 // Devices that have volume wheels (or don't)
-#define DEV_HAS_VOLWHEEL(kb)            (!(IS_K65(kb) || IS_K63(kb) || (kb)->product == P_K57_U || IS_K55(kb) || IS_K60PRORGB(kb)))
+#define DEV_HAS_VOLWHEEL(kb)            (!(IS_K40(kb) || IS_K65(kb) || IS_K63(kb) || (kb)->product == P_K57_U || IS_K55(kb) || IS_K60PRORGB(kb)))
 
 // Devices that have a control wheel
 #define DEV_HAS_CTRLWHEEL(kb)           ((kb)->vendor == V_CORSAIR && (IS_K70CORERGB(kb) || (kb)->product == P_K100_MECHANICAL || (kb)->product == P_K100_OPTICAL || (kb)->product == P_K100_OPTICAL_VARIANT))

@@ -55,6 +55,7 @@ public:
     // Key to start an animation
     static QString animAction(const QUuid& guid, bool onlyOnce, bool stopOnRelease);
     static QString macroAction(const QString& macroDef);
+    static QString macroRecordAction();
 
     // Action type
     enum Type {

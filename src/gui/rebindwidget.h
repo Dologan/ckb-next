@@ -1,6 +1,7 @@
 #ifndef REBINDWIDGET_H
 #define REBINDWIDGET_H
 
+#include <QPointer>
 #include <QWidget>
 #include "kbbind.h"
 #include "kbprofile.h"
@@ -84,6 +85,8 @@ private:
 
     void setBox(QWidget* box);
     void toggleRecordingFromKey();
+    void startMacroRecording();
+    void stopMacroRecording();
     KbBind* bind;
     KbProfile* profile;
     QStringList selection;
@@ -96,13 +99,14 @@ private:
     QStringList mouseExtKeys;
     QStringList wheelKeys;
     MacroReader* macroReader;
+    QList<QPointer<KbBind>> recordingBindings;
     void macroLineRead(QString line, qint64 ustime, bool keydown);
     MacroTableModel macroLines;
     enum CAPTURE_TYPE {
         CAPTURE_CURRENT_DEVICE,
         CAPTURE_ALL_DAEMON_DEVICES,
         CAPTURE_ALL_KEYBOARDS,
-    } captureType;
+    } captureType = CAPTURE_CURRENT_DEVICE;
     void tabChanged(int idx);
     void insertIntoMacroPreview(const bool keydown, const bool printable, const QString& line);
     bool leftMouseClicked;

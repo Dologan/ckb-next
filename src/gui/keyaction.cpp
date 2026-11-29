@@ -57,7 +57,7 @@ QString KeyAction::defaultAction(const QString& key, KeyMap::Model model){
     if(key.startsWith("thumb"))
         return "";
     if(key == "mr")
-        return model == KeyMap::K40 ? "$record:0" : "";
+        return model == KeyMap::K40 ? macroRecordAction() : "";
     // M1-M3 switch modes
     if(key == "m1")
         return "$mode:0";
@@ -555,4 +555,8 @@ QString KeyAction::getDisplayForScreenCursor(){
 
 QString KeyAction::macroAction(const QString& macroDef) {
     return QString ("$macro:%1").arg(macroDef);
+}
+
+QString KeyAction::macroRecordAction(){
+    return QStringLiteral("$record:0");
 }

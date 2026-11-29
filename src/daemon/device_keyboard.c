@@ -11,11 +11,27 @@
 int start_kb_legacy(usbdevice* kb, int makeactive){
     (void)makeactive;
 
+    kb->maxpollrate = kb->pollrate = POLLRATE_UNKNOWN;
+    return setactive(kb, 1);
+}
+
+int cmd_active_kb_legacy(usbdevice* kb, usbmode* dummy1, int dummy2, int dummy3, const char* dummy4){
+    (void)dummy1;
+    (void)dummy2;
+    (void)dummy3;
+    (void)dummy4;
+
     // In software playback mode, macro keys report their own usages to the daemon.
     nk95cmd(kb, NK95_HWOFF);
-    // Fill out RGB features for consistency, even though the keyboard doesn't have them
+
+    // Release stale keys if USB reports were lost during a reset or suspend.
+    queued_mutex_lock(imutex(kb));
     kb->active = 1;
-    kb->maxpollrate = kb->pollrate = POLLRATE_UNKNOWN;
+    memset(kb->previous_6kro, 0, sizeof(kb->previous_6kro));
+    memset(&kb->k40_keys, 0, sizeof(kb->k40_keys));
+    memset(kb->input.keys, 0, sizeof(kb->input.keys));
+    inputupdate(kb);
+    queued_mutex_unlock(imutex(kb));
     return 0;
 }
 

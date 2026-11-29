@@ -112,12 +112,8 @@ RebindWidget::RebindWidget(QWidget *parent) :
 }
 
 RebindWidget::~RebindWidget(){
-    // Clean things up if the daemon died while we were recording a macro
-    if(macroReader){
-        // re-enable everything
-        setUiElementsEnabled(ui, true);
-        macroReader->deleteLater();
-    }
+    if(macroReader)
+        stopMacroRecording();
     delete ui;
     delete macroDelegate;
 }
@@ -125,7 +121,7 @@ RebindWidget::~RebindWidget(){
 void RebindWidget::setBind(KbBind* newBind, KbProfile* newProfile){
     if(bind != newBind){
         if(macroReader)
-            on_btnStartMacro_clicked();
+            stopMacroRecording();
         if(bind)
             disconnect(bind, &KbBind::macroRecordRequested, this, &RebindWidget::toggleRecordingFromKey);
         connect(newBind, &KbBind::macroRecordRequested, this, &RebindWidget::toggleRecordingFromKey);
@@ -527,8 +523,13 @@ void RebindWidget::applyChanges(const QStringList& keys, bool doUnbind){
         QString repDelayString = ui->rep_delay_input->cleanText();
         QString macro = QString("%1::%2:%3:%4;%5").arg(finalDaemonString, escapedMacroName, originalString, repDebounceString, repDelayString);
         bind->setAction(keys, KeyAction::macroAction(macro));
-    } else if(doUnbind)
-        bind->noAction(keys);
+    } else if(doUnbind){
+        // The recording action has no editor control. Only Unbind should clear it.
+        for(const QString& key : keys){
+            if(bind->action(key) != KeyAction::macroRecordAction())
+                bind->noAction(key);
+        }
+    }
 }
 
 void RebindWidget::on_applyButton_clicked(){
@@ -824,66 +825,45 @@ void RebindWidget::on_animButton_clicked(bool checked){
 }
 
 void RebindWidget::toggleRecordingFromKey(){
-    if(macroReader || (isVisible() && isActiveWindow() && ui->tabWidget->currentWidget() == ui->macroTab
-                       && ui->btnStartMacro->isEnabled() && selection.size() == 1
-                       && selection.first().size() == 2 && selection.first().startsWith('g')))
-        on_btnStartMacro_clicked();
+    if(macroReader){
+        stopMacroRecording();
+    } else if(isVisible() && isActiveWindow() && ui->tabWidget->currentWidget() == ui->macroTab
+              && ui->btnStartMacro->isEnabled() && selection.size() == 1
+              && selection.first().size() == 2 && selection.first().startsWith('g')){
+        startMacroRecording();
+    }
 }
 
 void RebindWidget::on_btnStartMacro_clicked() {
-    // Get the capture type
-    CAPTURE_TYPE type = static_cast<CAPTURE_TYPE>(ui->captureTypeBox->currentIndex());
     const bool clickedByMouse = ui->btnStartMacro->isClickedByMouse();
-    // If we're already capturing, stop
-    if(macroReader) {
-        disconnect(macroReader, &MacroReader::macroLineRead, this, &RebindWidget::macroLineRead);
-        macroReader->deleteLater();
-        macroReader = nullptr;
-
-        // Disable the macro notify node
-        if(type == CAPTURE_TYPE::CAPTURE_CURRENT_DEVICE) {
-            bind->handleNotificationChannel(false);
-        } else if (type == CAPTURE_TYPE::CAPTURE_ALL_DAEMON_DEVICES) {
-            foreach(Kb* dev, KbManager::devices()) {
-                dev->currentBind()->handleNotificationChannel(false);
-            }
-        }
-
-        // Remove the last mouse click if the user stopped
-        // the capture by clicking on the Stop Recording button
-        if(type != CAPTURE_TYPE::CAPTURE_ALL_KEYBOARDS && leftMouseClicked && clickedByMouse){
-            macroLines.removeLastMouseLeftClick();
-            QString oldstr = ui->macroPreview->toPlainText();
-            oldstr.replace(QRegularExpression("<mouse1>$"), QString());
-            ui->macroPreview->setPlainText(oldstr);
-        }
-
-        ui->btnStartMacro->setText(tr("Start Recording"));
-        ui->lbl_macro->setText(tr("Click Apply or manually edit the events."));
-        ui->macroPreview->eatKeyEvents(false);
-        ui->macroPreview->releaseKeyboard();
-        setUiElementsEnabled(ui, true);
-
-        // If we captured any data, clear all other selections in the widget
-        if(macroLines.length())
-            setBox(ui->macroPreview);
+    if(!macroReader){
+        startMacroRecording();
         return;
     }
-    // Else, start a new capture
+
+    // Don't include the click used to stop recording in the macro.
+    if(captureType != CAPTURE_ALL_KEYBOARDS && leftMouseClicked && clickedByMouse){
+        macroLines.removeLastMouseLeftClick();
+        regeneratePreview();
+    }
+    stopMacroRecording();
+}
+
+void RebindWidget::startMacroRecording(){
+    captureType = static_cast<CAPTURE_TYPE>(ui->captureTypeBox->currentIndex());
     ui->macroPreview->setFocus();
 
-    // Start the appropriate capture mode
-    QStringList devicePaths;
+    if(captureType == CAPTURE_CURRENT_DEVICE){
+        recordingBindings.append(bind);
+    } else if(captureType == CAPTURE_ALL_DAEMON_DEVICES){
+        for(Kb* device : KbManager::devices())
+            recordingBindings.append(device->currentBind());
+    }
 
-    // Enable the notify node
-    if(type == CAPTURE_TYPE::CAPTURE_CURRENT_DEVICE) {
-        bind->handleNotificationChannel(true);
-        devicePaths.append(bind->getMacroPath());
-    } else if (type == CAPTURE_TYPE::CAPTURE_ALL_DAEMON_DEVICES) {
-        foreach(Kb* dev, KbManager::devices()) {
-            dev->currentBind()->handleNotificationChannel(true);
-            devicePaths.append(dev->getMacroPath());
-        }
+    QStringList devicePaths;
+    for(const auto& recordingBind : recordingBindings){
+        recordingBind->handleNotificationChannel(true);
+        devicePaths.append(recordingBind->getMacroPath());
     }
 
     leftMouseClicked = false;
@@ -891,18 +871,22 @@ void RebindWidget::on_btnStartMacro_clicked() {
     macroReader = new MacroReader(devicePaths);
     connect(macroReader, &MacroReader::macroLineRead, this, &RebindWidget::macroLineRead);
 
-    if(type == CAPTURE_TYPE::CAPTURE_ALL_KEYBOARDS){
+    if(captureType == CAPTURE_ALL_KEYBOARDS){
         connect(ui->macroPreview, &NoUserInputTextEdit::macroKeyEvent, macroReader, &MacroReader::translateQKeyEvent);
         // Pause macro recording if an error is detected (unknown keypress)
         connect(macroReader, &MacroReader::macroReadError, this, [this](QString k, QString m) {
+            const QPointer<RebindWidget> editor(this);
+            const QPointer<MacroReader> recording(macroReader);
             ui->macroPreview->eatKeyEvents(false);
             ui->macroPreview->releaseKeyboard();
             QMessageBox::warning(this, tr("Unknown key combination pressed"), tr("An unknown key combination (%1, %2) has been pressed.\n"
                                                                      "Make sure your keyboard layout is set to English - United States while recording macros.")
                                  .arg(k, m));
+            if(!editor || !recording || recording.data() != macroReader)
+                return;
             ui->macroPreview->grabKeyboard();
             ui->macroPreview->eatKeyEvents(true);
-            macroReader->resetTimer();
+            recording->resetTimer();
         });
     }
 
@@ -912,6 +896,28 @@ void RebindWidget::on_btnStartMacro_clicked() {
     ui->macroPreview->eatKeyEvents(true);
     ui->macroPreview->grabKeyboard();
     setUiElementsEnabled(ui, false);
+}
+
+void RebindWidget::stopMacroRecording(){
+    disconnect(macroReader, nullptr, this, nullptr);
+    disconnect(ui->macroPreview, nullptr, macroReader, nullptr);
+    macroReader->deleteLater();
+    macroReader = nullptr;
+
+    for(const auto& recordingBind : recordingBindings){
+        if(recordingBind)
+            recordingBind->handleNotificationChannel(false);
+    }
+    recordingBindings.clear();
+
+    ui->btnStartMacro->setText(tr("Start Recording"));
+    ui->lbl_macro->setText(tr("Click Apply or manually edit the events."));
+    ui->macroPreview->eatKeyEvents(false);
+    ui->macroPreview->releaseKeyboard();
+    setUiElementsEnabled(ui, true);
+
+    if(macroLines.length())
+        setBox(ui->macroPreview);
 }
 
 void RebindWidget::on_btnClearMacro_clicked() {
@@ -940,8 +946,8 @@ void RebindWidget::insertIntoMacroPreview(const bool keydown, const bool printab
 }
 
 void RebindWidget::macroLineRead(QString line, qint64 ustime, bool keydown){
-    // The K40's recording control may also arrive on the capture channel.
-    if(line == "mr" && bind->map().model() == KeyMap::K40 && bind->action(line) == bind->defaultAction(line))
+    // The recording control may also arrive on the capture channel.
+    if(line == "mr" && bind->action(line) == KeyAction::macroRecordAction())
         return;
     const bool printable = (line.length() == 1);
     macroLines.append(MacroLine(line, ustime, ustime, keydown));
@@ -978,8 +984,7 @@ void RebindWidget::tabChanged(int idx){
 
 // This is automatically called whenever setCurrentIndex is called programmatically as well
 void RebindWidget::on_captureTypeBox_currentIndexChanged(int index){
-    captureType = static_cast<CAPTURE_TYPE>(index);
-    if(captureType != CAPTURE_ALL_KEYBOARDS)
+    if(index != CAPTURE_ALL_KEYBOARDS)
         return;
     if(CkbSettings::get("UI/Bind/SuppressCaptureAllWarning", false).toBool())
         return;

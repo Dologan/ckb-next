@@ -173,14 +173,14 @@ const devcmd vtable_keyboard_wireless = {
     .setfps = nxp_kb_setfps,
 };
 
-// Legacy keyboard vtable (K70)
+// Legacy keyboard vtable
 const devcmd vtable_keyboard_legacy = {
     .hwload = cmd_io_none,
     .hwsave = cmd_io_none,
     .fwupdate = cmd_io_none,
     .pollrate = cmd_pollrate_none,
 
-    .active = cmd_io_none,
+    .active = cmd_active_kb_legacy,
     .idle = cmd_io_none,
 
     .erase = cmd_erase,

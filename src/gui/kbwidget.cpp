@@ -421,7 +421,7 @@ void KbWidget::setTabBarEnabled(const bool e){
     ui->tabWidget->tabBar()->setEnabled(e);
     ui->profileBox->setEnabled(e);
     ui->modesList->setEnabled(e);
-    ui->hwSaveButton->setEnabled(e);
+    ui->hwSaveButton->setEnabled(e && device->hwload);
     ui->bindWidget->setControlsEnabled(e);
 }
 

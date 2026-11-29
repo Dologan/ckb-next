@@ -46,9 +46,7 @@ const dpi_list mouse_dpi_list[] = {
 // WARNING: macOS doesn't support idVendor != 0x1b1c at the moment
 const device_desc models[] = {
     // Keyboards
-#ifdef OS_LINUX
     { V_CORSAIR, P_K40, },
-#endif
     { V_CORSAIR, P_K55, },
     { V_CORSAIR, P_K55_PRO, },
     { V_CORSAIR, P_K55_PRO_XT, },
