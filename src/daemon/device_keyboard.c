@@ -11,7 +11,7 @@
 int start_kb_legacy(usbdevice* kb, int makeactive){
     (void)makeactive;
 
-    // Put the non-RGB K95 into software mode. Nothing else needs to be done hardware wise
+    // In software playback mode, macro keys report their own usages to the daemon.
     nk95cmd(kb, NK95_HWOFF);
     // Fill out RGB features for consistency, even though the keyboard doesn't have them
     kb->active = 1;

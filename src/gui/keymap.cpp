@@ -694,6 +694,37 @@ static QHash<QString, Key> getMap(KeyMap::Model model, KeyMap::Layout layout){
         map.insert(lghtpgm.name, lghtpgm);
         break;
     }
+    case KeyMap::K40:{
+        map = getMap(KeyMap::K95, layout);
+        for(int i = 1; i <= 18; i++){
+            const QString name = QStringLiteral("g%1").arg(i);
+            if(i > 6){
+                map.remove(name);
+            } else {
+                Key& key = map[name];
+                key.x = 23;
+                key.y = 14 + 12 * (i - 1);
+            }
+        }
+        map["mr"].x = 24;
+        map["m1"].x = 36;
+        map["m2"].x = 48;
+        map["m3"].x = 60;
+        map["lock"].x = 78;
+        map["light"].x = 230;
+        map["mute"].x = 271;
+        map["voldn"].x = 283;
+        map["volup"].x = 295;
+        for(const auto& name : {"mute", "voldn", "volup"}){
+            Key& key = map[name];
+            key.y = 0;
+            key.width = 12;
+            key.height = 8;
+        }
+        for(Key& key : map)
+            key.hasLed = false;
+        break;
+    }
 
     case KeyMap::K95P:{
         // The K95 Platinum map is based on the K95
@@ -1646,6 +1677,8 @@ QList<QPair<int, QString>> KeyMap::layoutNames(const QString& layout){
 
 KeyMap::Model KeyMap::getModel(const QString& name){
     QString lower = name.toLower();
+    if(lower == "k40")
+        return K40;
     if(lower == "k55")
         return K55;
     if(lower == "k57_wireless")
@@ -1735,6 +1768,8 @@ KeyMap::Model KeyMap::getModel(const QString& name){
 
 QString KeyMap::getModel(KeyMap::Model model){
     switch(model){
+    case K40:
+        return "k40";
     case K55:
         return "k55";
     case K55PRO:
@@ -1856,6 +1891,7 @@ int KeyMap::modelWidth(Model model){
         return K70_WIDTH;
     case K95:
     case K95L:
+    case K40:
          return K95_WIDTH;
     case K55PRO:
         return K95P_WIDTH + 1; // FIXME
@@ -1898,6 +1934,7 @@ int KeyMap::modelWidth(Model model){
 
 int KeyMap::modelHeight(Model model){
     switch(model){
+    case K40:
     case K55:
     case K55PRO:
     case K57_WL:

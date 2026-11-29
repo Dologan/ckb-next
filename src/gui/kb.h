@@ -104,6 +104,7 @@ public:
     // Required hardware modes
     int hwModeCount;
     const static int HWMODE_MAX = 3;
+    int minimumModeCount() const { return _model == KeyMap::K40 ? 3 : hwModeCount; }
 
     // Perform a firmware update
     void fwUpdate(const QString& path);

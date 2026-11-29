@@ -392,6 +392,11 @@ typedef struct usbdevice_ {
     struct timespec last_rgb;
     // Legacy devices only
     unsigned char previous_6kro[8];
+    struct {
+        uchar boot[N_KEYBYTES_INPUT];
+        uchar media[N_KEYBYTES_INPUT];
+        uchar nkro[N_KEYBYTES_INPUT];
+    } k40_keys;
 } usbdevice;
 
 #endif  // STRUCTURES_H

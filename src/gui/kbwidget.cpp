@@ -280,9 +280,8 @@ void KbWidget::on_modesList_customContextMenuRequested(const QPoint& pos){
     QAction* rename = new QAction(tr("Rename..."), this);
     QAction* duplicate = new QAction(tr("Duplicate"), this);
     QAction* del = new QAction(tr("Delete"), this);
-    bool canDelete = (device->currentProfile()->modeCount() > device->hwModeCount);
+    bool canDelete = (currentProfile->modeCount() > device->minimumModeCount());
     if(!canDelete)
-        // Can't delete modes if they're required by hardware
         del->setEnabled(false);
     QAction* moveup = new QAction(tr("Move Up"), this);
 #ifdef USE_XCB_EWMH

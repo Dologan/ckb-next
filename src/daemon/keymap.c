@@ -1089,9 +1089,58 @@ static inline void handle_legacy_6kro_input(usbdevice* kb, const unsigned char* 
 #define KB_LEGACY_INPUT_LEN 14
 #define KB_NKRO_INPUT_LEN 19
 
+static void handle_k40_input(usbdevice* kb, int length, const uchar* report){
+    // The K40 has three unnumbered reports on separate HID interfaces.
+    switch(length){
+    case 8: {
+        uchar* keys = kb->k40_keys.boot;
+        // Keep the last state when the boot report signals a rollover error.
+        if(report[2] == 1)
+            return;
+        memset(keys, 0, sizeof(kb->k40_keys.boot));
+        for(int bit = 0; bit < 8; bit++){
+            if(report[0] & (1 << bit))
+                SET_KEYBIT(keys, hid_codes[0xe0 + bit]);
+        }
+        for(int i = 2; i < length; i++){
+            int scan = hid_codes[report[i]];
+            // MR and Windows Lock report different usages for each toggle state.
+            if(report[i] == 0xf6)
+                scan = hid_codes[0xf7];
+            else if(report[i] == 0xf4)
+                scan = hid_codes[0xf5];
+            if(scan >= 0)
+                SET_KEYBIT(keys, scan);
+        }
+        break;
+    }
+    case 4: {
+        // Each consumer usage is a little-endian 16-bit value. Forward the
+        // supported media usages and drop the calculator shortcut (0x0192).
+        const uchar media[] = { report[1] ? 0 : report[0], report[3] ? 0 : report[2] };
+        handle_nkro_media_keys(kb->k40_keys.media, media, sizeof(media));
+        break;
+    }
+    case KB_LEGACY_INPUT_LEN + 1:
+        handle_nkro_key_input(kb->k40_keys.nkro, report, length, KB_LEGACY_INPUT_LEN);
+        break;
+    default:
+        ckb_warn("Got unknown K40 report length %d", length);
+        return;
+    }
+
+    // A release on one interface must not clear a key held on another.
+    for(int i = 0; i < N_KEYBYTES_INPUT; i++)
+        kb->input.keys[i] = kb->k40_keys.boot[i] | kb->k40_keys.media[i] | kb->k40_keys.nkro[i];
+}
+
 void hid_kb_translate(usbdevice* kb, int length, const unsigned char* urbinput){
     // Legacy keyboards don't have Report IDs
     if(kb->protocol == PROTO_LEGACY) {
+        if(IS_K40(kb)){
+            handle_k40_input(kb, length, urbinput);
+            return;
+        }
         switch(length) {
             case 2: // K65 Media keys
                 length = 1;

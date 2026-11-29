@@ -109,6 +109,7 @@ signals:
     void didLoad();
     void layoutChanged();
     void updated();
+    void macroRecordRequested();
 
 private:
     Kb* _devParent;

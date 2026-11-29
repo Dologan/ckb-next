@@ -856,7 +856,7 @@ KeyMap Kb::getKeyMap(){
 }
 
 void Kb::setCurrentProfile(KbProfile* profile){
-    while(profile->modeCount() < hwModeCount)
+    while(profile->modeCount() < minimumModeCount())
         profile->append(new KbMode(this, getKeyMap()));
 
     emit profileAboutToChange();

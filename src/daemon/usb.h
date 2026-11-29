@@ -48,6 +48,9 @@
 #define IS_K55(kb)           ((kb)->vendor == V_CORSAIR && ((kb)->product == P_K55 || (kb)->product == P_K55_PRO || (kb)->product == P_K55_PRO_XT))
 
 
+#define P_K40                0x1b0e
+#define IS_K40(kb)           ((kb)->vendor == V_CORSAIR && (kb)->product == P_K40)
+
 #define P_K57_D              0x1b62
 #define P_K57_U              0x1b6e
 
@@ -228,7 +231,7 @@ const char* product_str(ushort product);
 /// RGB vs non-RGB test
 /// (note: non-RGB Strafe is still considered "RGB" in that it shares the same protocol.
 /// The difference is denoted with the "monochrome" feature).
-#define IS_LEGACY(vendor, product)      ((vendor) == (V_CORSAIR) && ((product) == (P_K65_LEGACY) || (product) == (P_K70_LEGACY) || (product) == P_K90_LEGACY || (product) == (P_K95_LEGACY) || (product) == (P_M95)))
+#define IS_LEGACY(vendor, product)      ((vendor) == (V_CORSAIR) && ((product) == P_K40 || (product) == (P_K65_LEGACY) || (product) == (P_K70_LEGACY) || (product) == P_K90_LEGACY || (product) == (P_K95_LEGACY) || (product) == (P_M95)))
 
 /// The difference between non RGB and monochrome is, that monochrome has lights, but just in one color.
 /// nonRGB has no lights.

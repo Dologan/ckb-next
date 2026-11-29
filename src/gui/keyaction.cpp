@@ -56,9 +56,8 @@ QString KeyAction::defaultAction(const QString& key, KeyMap::Model model){
     // So are thumbgrid buttons
     if(key.startsWith("thumb"))
         return "";
-    // TODO: default action for MR
     if(key == "mr")
-        return "";
+        return model == KeyMap::K40 ? "$record:0" : "";
     // M1-M3 switch modes
     if(key == "m1")
         return "$mode:0";
@@ -66,6 +65,9 @@ QString KeyAction::defaultAction(const QString& key, KeyMap::Model model){
         return "$mode:1";
     if(key == "m3")
         return ((model == KeyMap::K70MK2) ? "" : "$mode:2");
+    // The K40 firmware handles brightness and Windows Lock directly.
+    if(model == KeyMap::K40 && (key == "light" || key == "lock"))
+        return "";
     // Brightness and Win Lock are their own functions
     if(key == "light")
         return "$light:2";
@@ -136,6 +138,8 @@ QString KeyAction::friendlyName(const KeyMap& map) const {
         default:
             return tr("Switch to mode %1").arg(suffix + 1);
         }
+    } else if(prefix == "$record"){
+        return tr("Toggle macro recording");
     } else if(prefix == "$dpi"){
         // Split off custom parameters (if any)
         int level = parts[1].split("+")[0].toInt();
@@ -282,7 +286,10 @@ void KeyAction::keyEvent(KbBind* bind, bool down){
         return;
     QString prefix = parts[0];
     int suffix = parts[1].toInt();
-    if(prefix == "$mode"){
+    if(prefix == "$record"){
+        if(down)
+            emit bind->macroRecordRequested();
+    } else if(prefix == "$mode"){
         if(!down)
             return;
         // Change mode

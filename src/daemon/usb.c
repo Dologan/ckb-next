@@ -46,6 +46,9 @@ const dpi_list mouse_dpi_list[] = {
 // WARNING: macOS doesn't support idVendor != 0x1b1c at the moment
 const device_desc models[] = {
     // Keyboards
+#ifdef OS_LINUX
+    { V_CORSAIR, P_K40, },
+#endif
     { V_CORSAIR, P_K55, },
     { V_CORSAIR, P_K55_PRO, },
     { V_CORSAIR, P_K55_PRO_XT, },
@@ -200,6 +203,8 @@ const char* vendor_str(ushort vendor){
 /// product_str() needs the \a product \a ID
 ///
 const char* product_str(ushort product){
+    if(product == P_K40)
+        return "k40";
     if(product == P_K100_OPTICAL || product == P_K100_MECHANICAL || product == P_K100_OPTICAL_VARIANT)
         return "k100";
     if(product == P_K95_LEGACY || product == P_K90_LEGACY)
@@ -435,6 +440,8 @@ static void* _setupusb(void* context){
 
     if(!(IS_DONGLE(kb) && kb->protocol == PROTO_BRAGI))
         kb->features = (IS_LEGACY_DEV(kb) ? FEAT_STD_LEGACY : FEAT_STD_RGB) & features_mask;
+    if(IS_K40(kb))
+        kb->features &= ~FEAT_HWLOAD;
     if(SUPPORTS_ADJRATE(kb))
         kb->features |= FEAT_ADJRATE;
     if(IS_MONOCHROME(vendor, product))

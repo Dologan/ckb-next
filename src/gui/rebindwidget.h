@@ -83,6 +83,7 @@ private:
     const static int TAB_KB = 0, TAB_MOUSE = 1, TAB_ANIM = 2, TAB_SPECIAL = 3, TAB_PROGRAM = 4, TAB_MACRO = 5;
 
     void setBox(QWidget* box);
+    void toggleRecordingFromKey();
     KbBind* bind;
     KbProfile* profile;
     QStringList selection;

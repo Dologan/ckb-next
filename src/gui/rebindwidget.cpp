@@ -123,6 +123,13 @@ RebindWidget::~RebindWidget(){
 }
 
 void RebindWidget::setBind(KbBind* newBind, KbProfile* newProfile){
+    if(bind != newBind){
+        if(macroReader)
+            on_btnStartMacro_clicked();
+        if(bind)
+            disconnect(bind, &KbBind::macroRecordRequested, this, &RebindWidget::toggleRecordingFromKey);
+        connect(newBind, &KbBind::macroRecordRequested, this, &RebindWidget::toggleRecordingFromKey);
+    }
     bind = newBind;
     profile = newProfile;
     setSelection(QStringList());
@@ -816,11 +823,20 @@ void RebindWidget::on_animButton_clicked(bool checked){
         ui->animBox->setCurrentIndex(1);
 }
 
+void RebindWidget::toggleRecordingFromKey(){
+    if(macroReader || (isVisible() && isActiveWindow() && ui->tabWidget->currentWidget() == ui->macroTab
+                       && ui->btnStartMacro->isEnabled() && selection.size() == 1
+                       && selection.first().size() == 2 && selection.first().startsWith('g')))
+        on_btnStartMacro_clicked();
+}
+
 void RebindWidget::on_btnStartMacro_clicked() {
     // Get the capture type
     CAPTURE_TYPE type = static_cast<CAPTURE_TYPE>(ui->captureTypeBox->currentIndex());
+    const bool clickedByMouse = ui->btnStartMacro->isClickedByMouse();
     // If we're already capturing, stop
     if(macroReader) {
+        disconnect(macroReader, &MacroReader::macroLineRead, this, &RebindWidget::macroLineRead);
         macroReader->deleteLater();
         macroReader = nullptr;
 
@@ -835,7 +851,7 @@ void RebindWidget::on_btnStartMacro_clicked() {
 
         // Remove the last mouse click if the user stopped
         // the capture by clicking on the Stop Recording button
-        if(type != CAPTURE_TYPE::CAPTURE_ALL_KEYBOARDS && leftMouseClicked && ui->btnStartMacro->isClickedByMouse()){
+        if(type != CAPTURE_TYPE::CAPTURE_ALL_KEYBOARDS && leftMouseClicked && clickedByMouse){
             macroLines.removeLastMouseLeftClick();
             QString oldstr = ui->macroPreview->toPlainText();
             oldstr.replace(QRegularExpression("<mouse1>$"), QString());
@@ -924,6 +940,9 @@ void RebindWidget::insertIntoMacroPreview(const bool keydown, const bool printab
 }
 
 void RebindWidget::macroLineRead(QString line, qint64 ustime, bool keydown){
+    // The K40's recording control may also arrive on the capture channel.
+    if(line == "mr" && bind->map().model() == KeyMap::K40 && bind->action(line) == bind->defaultAction(line))
+        return;
     const bool printable = (line.length() == 1);
     macroLines.append(MacroLine(line, ustime, ustime, keydown));
 
